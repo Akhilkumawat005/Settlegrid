@@ -63,11 +63,11 @@ jobs:
           docker run --rm -v "${{ github.workspace }}:/repo:ro" \
             zricethezav/gitleaks:v8.24.2 detect --source=/repo --verbose --redact
       - name: Trivy Filesystem Vulnerability & Misconfiguration Scan
-        uses: aquasecurity/trivy-action@0.30.0
-        with:
-          scan-type: fs
-          scan-ref: .
-          scanners: 'vuln,misconfig,secret'
-          skip-dirs: 'docs/media'
-          severity: CRITICAL,HIGH
-          exit-code: '1'
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/repo:ro" -w /repo \
+            aquasec/trivy:0.59.1 fs . \
+            --scanners vuln,misconfig,secret \
+            --skip-dirs docs/media \
+            --skip-dirs .git \
+            --severity CRITICAL,HIGH \
+            --exit-code 1
