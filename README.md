@@ -18,7 +18,24 @@ Instead of a single-database CRUD ledger, SettleGrid models three bounded micros
 | **`clearing-netting-service` (`:8083`)** | ISO 20022 rail switch, multilateral graph netting vs bilateral offset baseline, controllable chaos fault injector, AES-256-GCM & SSRF-hardened merchant webhooks | **Strategy + Factory** (`ClearingRailStrategyFactory`), **$O(M + N \log N)$ Dual-Heap Min-Transfer Netting** |
 | **`frontend` (`:3000`)** | Saga & Chaos Fault Lab, interactive SVG Multilateral Netting graph explorer, Dual-Layer Reconciliation & Hot-Shard distribution monitor, Audit Chain & Webhook console | In-memory JWT storage, `HttpOnly` refresh cookies, unprivileged Nginx reverse proxy |
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) and ADRs in `docs/adr/` for architectural trade-offs.
+## Repository Structure
+
+```text
+settlegrid/
+├── backend/
+│   ├── settlegrid-contracts/      # Shared DTOs, ISO 20022 pacs.008/002, SagaState, JWT/HMAC utils
+│   ├── orchestrator-service/      # :8081 Auth/RBAC, idempotency, guards, Saga & SKIP LOCKED outbox
+│   ├── ledger-service/            # :8082 Double-entry core, S0–S7 shards, reconciliation, audit chain
+│   ├── clearing-netting-service/  # :8083 Rail switch, O(N log N) netting, chaos, SSRF-safe webhooks
+│   └── config/                    # Checkstyle & SpotBugs rules
+├── frontend/                      # :3000 React 19 + TypeScript + Tailwind + Nginx proxy
+├── observability/                 # Prometheus alerts + auto-provisioned Grafana dashboard
+├── loadtest/                      # E2E verifier/benchmark (Python) & k6 concurrency load script
+├── docs/                          # ADRs (docs/adr/) and demo screenshots/video (docs/media/)
+└── docker-compose*.yml            # Base, observability, production, and public demo overlays
+```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md), and ADRs in `docs/adr/` for full design trade-offs.
 
 ---
 
@@ -47,10 +64,10 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) and ADRs in `docs/adr/` for architectural
 
 ## Quick Start
 
-Prerequisites: **Docker Desktop** running.
+Prerequisites: **Docker Desktop** (or Docker Engine + Compose v2). Copy `.env.example` to `.env` (leave `GEMINI_API_KEY=` blank for 100% local deterministic triage, or supply a Gemini API key to enable optional read-only AI enrichment):
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item .env.example .env   # Linux/macOS: cp .env.example .env
 docker compose up -d --build
 docker compose ps
 ```
@@ -103,15 +120,21 @@ npm test
 
 ### 3. End-to-End Live Verification & Benchmark (`loadtest/verify_e2e_and_benchmark.py`)
 
-Measured against the live Docker Compose stack (`loadtest/verify_e2e_and_benchmark.py` and test suites):
+With the Docker stack running (requires Python 3 stdlib only, zero external packages):
+
+```powershell
+python loadtest/verify_e2e_and_benchmark.py
+```
+
+Measured against the live Spring Boot 3.5.14 Docker Compose stack:
 
 | Verification / Benchmark | Observed Result |
 | :--- | :--- |
 | **Backend Unit & WebMvc Tests** | `23/23` passed (`contracts` 4, `ledger` 6, `clearing` 6, `orchestrator` 7), `0` Checkstyle violations, `0` SpotBugs bugs |
 | **Frontend Typecheck, Build & Vitest** | `tsc -b && vite build` passed; `5/5` Vitest tests passed; `0` high/critical npm audit vulnerabilities |
 | **4-Institution Cyclic Netting (`$240 → $190 → $175 → $160`)** | Gross `$765.00` (4 transfers) · Bilateral Baseline `$765.00` (`0%` saved) · Multilateral Netting `$80.00` (3 legs, **`89.5425%` liquidity saved**, zero-sum verified) |
-| **Concurrent Opposing Burst (40 reqs, 8 threads)** | `0` failures, `0` PostgreSQL deadlocks, `p50 = 194.5 ms`, `p95 = 380.4 ms` |
-| **Dual-Layer Reconciliation & Hot Shards** | `fullyReconciled = true`, `driftedAccountCount = 0`, `8/8` clearing shards active, hash-chain verified (`682+` records) |
+| **Concurrent Opposing Burst (40 reqs, 8 threads)** | `0` failures, `0` PostgreSQL deadlocks, `p50 = 161.9 ms`, `p95 = 281.8 ms` |
+| **Dual-Layer Reconciliation & Hot Shards** | `fullyReconciled = true`, `driftedAccountCount = 0`, `8/8` clearing shards active, hash-chain verified (`961` records) |
 | **Security & RBAC Probes** | `401` on unauthenticated internal/recon routes, `403` on `ADMIN` public signup and `CUSTOMER` clearing/webhook admin routes, `422` on idempotency payload tamper & SSRF probes (`127.0.0.1`, `169.254.169.254`) |
 
 ---
