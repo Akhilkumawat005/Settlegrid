@@ -2,7 +2,7 @@
 
 **Distributed Multi-Service Payment Clearing, Saga Orchestration & Multilateral Liquidity Netting Platform**
 
-SettleGrid is an enterprise full-stack distributed payment clearing platform built with **Java 21, Spring Boot 3.4, PostgreSQL 17, Redis 7, Docker, and React 19 (TypeScript + Tailwind CSS)**.
+SettleGrid is an enterprise full-stack distributed payment clearing platform built with **Java 21, Spring Boot 3.5, PostgreSQL 17, Redis 7, Docker, and React 19 (TypeScript + Tailwind CSS)**.
 
 Instead of a single-database CRUD ledger, SettleGrid models three bounded microservices communicating over HMAC-authenticated internal APIs and a PostgreSQL `FOR UPDATE SKIP LOCKED` Transactional Outbox, combining deterministic Saga compensation, consistent-hashed hot-account sharding, and an $O(M + N \log N)$ multilateral liquidity netting engine.
 

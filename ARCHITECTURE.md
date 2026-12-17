@@ -12,7 +12,7 @@ Modern real-time payment platforms (FedNow, RTP, UPI, B2B correspondent clearing
 2. **Gross Settlement Liquidity Trap & Hot-Account Contention:** Settling every B2B or marketplace obligation individually locks excessive working capital across cyclic payment graphs ($A \to B \to C \to A$) and forces PostgreSQL `SELECT ... FOR UPDATE` serialization pileups on shared clearing/fee accounts.
 3. **Opaque Distributed Failure Diagnostics:** When a payment stalls in an unknown rail state or a callback arrives out of order, correlating logs across orchestrator, ledger, outbox workers, and external callbacks slows Mean Time to Resolution (MTTR).
 
-**SettleGrid** solves all three cleanly across three bounded Java 21 / Spring Boot 3.4 services backed by isolated PostgreSQL schemas and Redis 7, plus an interactive React 19 + TypeScript operations portal.
+**SettleGrid** solves all three cleanly across three bounded Java 21 / Spring Boot 3.5 services backed by isolated PostgreSQL schemas and Redis 7, plus an interactive React 19 + TypeScript operations portal.
 
 ---
 
