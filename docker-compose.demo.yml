@@ -1,0 +1,56 @@
+# Public Portfolio Sandbox Overlay (for live resume demos behind an HTTPS reverse proxy):
+#   docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.demo.yml up -d --build
+#
+# Keeps seeded demo personas enabled with fake sandbox balances while hiding DB/Redis/internal
+# service ports, isolating postgres/redis on an internal network, blocking private webhooks,
+# and enforcing Secure HttpOnly refresh cookies over HTTPS.
+services:
+  postgres:
+    ports: []
+    networks:
+      - settlegrid_data
+
+  redis:
+    ports: []
+    networks:
+      - settlegrid_data
+
+  ledger-service:
+    ports: []
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - settlegrid_data
+      - settlegrid_net
+
+  clearing-netting-service:
+    ports: []
+    environment:
+      WEBHOOK_ALLOW_PRIVATE_TARGETS_FOR_TEST: "false"
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - settlegrid_data
+      - settlegrid_net
+
+  orchestrator-service:
+    ports: []
+    environment:
+      BOOTSTRAP_DEMO_ENABLED: "true"
+      COOKIE_SECURE: "${COOKIE_SECURE:-true}"
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - settlegrid_data
+      - settlegrid_net
+
+  frontend:
+    build:
+      args:
+        VITE_ENABLE_DEMO_PERSONAS: "true"
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  settlegrid_data:
+    internal: true

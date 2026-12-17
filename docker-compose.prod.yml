@@ -1,0 +1,56 @@
+# Production compose overlay:
+#   docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  postgres:
+    ports: []
+    networks:
+      - settlegrid_data
+
+  redis:
+    ports: []
+    networks:
+      - settlegrid_data
+
+  ledger-service:
+    ports: []
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - settlegrid_data
+      - settlegrid_net
+
+  clearing-netting-service:
+    ports: []
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      WEBHOOK_ALLOW_PRIVATE_TARGETS_FOR_TEST: "false"
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - settlegrid_data
+      - settlegrid_net
+
+  orchestrator-service:
+    ports: []
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      BOOTSTRAP_DEMO_ENABLED: "false"
+      COOKIE_SECURE: "true"
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - settlegrid_data
+      - settlegrid_net
+
+  frontend:
+    build:
+      args:
+        VITE_ENABLE_DEMO_PERSONAS: "false"
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  settlegrid_data:
+    internal: true

@@ -1,0 +1,63 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: orchestrator-service
+  datasource:
+    url: ${ORCHESTRATOR_DB_URL:jdbc:postgresql://localhost:5432/settlegrid?currentSchema=orchestrator_schema}
+    username: ${POSTGRES_USER:settlegrid_app}
+    password: ${POSTGRES_PASSWORD:SettleGridDevPgPass2026!}
+    hikari:
+      maximum-pool-size: 25
+      minimum-idle: 5
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: orchestrator_schema
+        jdbc:
+          time_zone: UTC
+    open-in-view: false
+  flyway:
+    enabled: true
+    schemas: orchestrator_schema
+    create-schemas: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:SettleGridDevRedisPass2026!}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+
+settlegrid:
+  clients:
+    ledger-base-url: ${LEDGER_SERVICE_URL:http://localhost:8082}
+    clearing-base-url: ${CLEARING_SERVICE_URL:http://localhost:8083}
+  bootstrap:
+    demo-enabled: ${BOOTSTRAP_DEMO_ENABLED:true}
+  rate-limit:
+    auth-per-minute: ${AUTH_RATE_LIMIT_PER_MINUTE:30}
+    payment-per-minute: ${PAYMENT_RATE_LIMIT_PER_MINUTE:120}
+  risk:
+    daily-velocity-limit: ${DAILY_ACCOUNT_VELOCITY_LIMIT:50000.0000}
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-3.8-flash}
+  security:
+    jwt-secret: ${JWT_SECRET:SettleGridLocalJwtSigningKeyMustBeAtLeast32BytesLong!}
+    jwt-issuer: ${JWT_ISSUER:settlegrid-orchestrator}
+    jwt-audience: ${JWT_AUDIENCE:settlegrid-api}
+    access-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
+    refresh-ttl-seconds: ${JWT_REFRESH_TTL_SECONDS:604800}
+    internal-service-secret: ${INTERNAL_SERVICE_SECRET:SettleGridInternalHmacKeyMustBeAtLeast32BytesLong!}
+    cookie-secure: ${COOKIE_SECURE:false}
